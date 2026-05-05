@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+import argparse
+import numpy as np
+import networkx as nx
+import random
+from gensim.models import Word2Vec
+from tqdm import tqdm
+import yaml 
+
+
+def load_config():
+    parser = argparse.ArgumentParser(
+        description="Simulate, fit, and evaluate dynamic directed network embeddings."
+    )
+    parser.add_argument(
+        "--config",
+        type=str,
+        required=True,
+        help="YAML config file specifying all arguments."
+    )
+    args = parser.parse_args()
+
+    with open(args.config, "r") as f:
+        cfg = yaml.safe_load(f)
+
+
+    return cfg
+
+
+def generate_walks(G, num_walks, walk_length):
+    walks = []
+    nodes = list(G.nodes())
+    for _ in range(num_walks):
+        random.shuffle(nodes)
+        for node in nodes:
+            walk = [str(node)]
+            current = node
+            for _ in range(walk_length - 1):
+                neigh = list(G.neighbors(current))
+                if not neigh:
+                    break
+                current = random.choice(neigh)
+                walk.append(str(current))
+            walks.append(walk)
+    return walks
+
+def main():
+    cfg = load_config()
+
+    adj_file = cfg.get('adj_file', None)
+    if adj_file is None:
+        raise ValueError("adj_file must be specified in the config")
+
+
+    dyn_adj = np.load(adj_file)
+    T, M, M2 = dyn_adj.shape
+    if M != M2:
+        raise ValueError(f"Adjacency must be square; got {M}×{M2}")
+
+
+    emb_dim = cfg.get('N2V_latentD', 6)
+
+
+    embeddings = np.zeros((T, M, emb_dim), dtype=float)
+    model = None
+    num_walks = cfg.get('N2V_num_walks', 10)
+    walk_length = cfg.get('N2V_walk_length', 40)
+    window_size = cfg.get('N2V_window_size', 5)
+    workers = cfg.get('N2V_workers', 1)
+    epochs = cfg.get('N2V_epochs', 5)
+    out_prefix = cfg.get('N2V_out_prefix')
+    for t in range(T):
+        A = dyn_adj[t]
+        G = nx.from_numpy_array(A, create_using=nx.DiGraph)
+        walks = generate_walks(G, num_walks, walk_length)
+
+        if model is None:
+
+            model = Word2Vec(
+                sentences=walks,
+                vector_size=emb_dim,
+                window=window_size,
+                sg=1,
+                hs=0,
+                negative=5,
+                min_count=0,
+                workers=workers,
+                epochs=epochs
+            )
+        else:
+
+            model.build_vocab(walks, update=True)
+            model.train(walks,
+                        total_examples=len(walks),
+                        epochs=epochs)
+
+
+        for node in range(M):
+            embeddings[t, node] = model.wv[str(node)]
+
+        print(f"Completed dynnode2vec for t={t}/{T-1}")
+
+    out_file = f"{out_prefix}.npy"
+    np.save(out_file, embeddings)
+    print(f"Saved dynamic embeddings to {out_file}")
+
+if __name__ == '__main__':
+    main()

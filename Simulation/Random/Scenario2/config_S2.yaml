@@ -1,0 +1,130 @@
+cpu: false          # use CPU only (ignore GPU if available)?
+
+# =========================
+# Simulation settings
+# =========================
+simR: 5
+simD: 2
+N: 80                      # number of nodes
+T: 100                      # number of time points (ignored if time_points_file provided)
+time_points_file: ""       # optional .npy path for custom time grid
+
+L_out: 5                  # number of sender (outgoing) clusters
+Q_in: 3                    # number of receiver (incoming) clusters
+
+target_density: 0.2       # target average edge probability
+
+directed: true             # is the network directed?
+
+seasonal_alpha: true        # should sender time functions be seasonal?
+seasonal_beta: true         # should receiver time functions be seasonal?
+
+seasonal_dimension_alpha: [0,1,2,3,4]
+seasonal_dimension_beta: [0,1,2]
+
+seasonal_amp_alpha: 0.5
+seasonal_amp_beta: 0.5
+
+seasonal_freq_alpha: 3.0
+seasonal_freq_beta: 2.0
+
+
+tps_training_portion: 0.8
+
+
+
+# =========================
+# Basis / functional settings
+# =========================
+
+deg_alpha: 4               # degree for sender time basis (e.g. B-spline or poly)
+deg_beta: 4                # degree for receiver time basis
+
+knots_alpha: 5             # internal knots for sender B-splines (if used)
+knots_beta: 5             # internal knots for receiver B-splines (if used)
+
+
+
+#########
+# Initialize model and optimizers
+#########
+
+latentD : 6 #Latent dimension in embedding spaces
+K_alpha : 10              # number of basis functions for sender time functions
+K_beta : 10              # number of basis functions for receiver time functions
+
+
+L_senders : 5                 # number of sender (outgoing) clusters
+Q_receivers : 3                   # number of receiver (incoming) clusters
+
+diag_zero: true            # set diagonal logits to large negative value (no self-loops)?
+
+pos_weight: null           # optional positive-class weight (e.g. 5.0) or null
+
+
+
+lr_alpha: 0.01            # learning rate for sender embeddings
+lr_beta: 0.01             # learning rate for receiver embeddings
+
+
+#penalty parameters 
+lambda_sep_alpha: 1e-3    # weight for sender separation penalty
+alpha_sep_margin: 0.1    # margin for sender separation penalty
+
+lambda_sep_beta: 1e-3    # weight for receiver separation penalty
+beta_sep_margin: 0.1     # margin for receiver separation penalty
+
+
+# =========================
+# Training / optimization
+# =========================
+
+self_loops: false        # allow self-loops in the network?
+
+epochs: 1000
+
+alpha_batch: 10          # batch size for sender updates
+beta_batch: 10           # batch size for receiver updates
+
+print_every: 100           # print training loss every 'print_every' epochs
+
+
+
+# =========================
+# Setup for LINE
+# =========================
+
+adj_file: 'simulated_adj_matrices_S2.npy'       #share across comparing methods
+timepts_file: 'simulated_time_points_S2.npy'    #share across comparing methods
+
+line_cpu: false
+
+line_latentD: 6
+line_epochs: 10
+line_neg_samples: 1000
+line_lr: 0.01
+line_batch_size: 10
+line_out_prefix: 'LINE_emb_S2'
+
+# =========================
+# Setup for Dynnode2vec
+# =========================
+N2V_latentD: 6
+N2V_walk_length: 10
+N2V_num_walks: 80
+N2V_window_size: 5
+N2V_workers: 4
+N2V_epochs: 5
+N2V_out_prefix: 'Dynnode2vec_emb_S2'
+
+
+# =========================
+# Setup for Deepwalk
+# =========================
+DW_latentD: 6
+DW_walk_length: 10
+DW_num_walks: 80
+DW_window_size: 5
+DW_workers: 4
+DW_epochs: 5
+DW_out_prefix: 'Deepwalk_emb_S2'
